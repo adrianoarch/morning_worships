@@ -1,7 +1,6 @@
 ###############################################################################
 #                          Generated on phpdocker.io                          #
 ###############################################################################
-version: '3.1'
 services:
     memcached:
         image: 'memcached:alpine'
@@ -17,6 +16,7 @@ services:
         working_dir: /app
         volumes:
             - '.:/app'
+            - 'mariadb_data:/var/lib/mysql'
         environment:
             - MYSQL_ROOT_PASSWORD=secret
             - MYSQL_DATABASE=morning_workships
@@ -43,3 +43,15 @@ services:
             - '.:/app'
             - './phpdocker/php-fpm/php-ini-overrides.ini:/etc/php/8.3/fpm/conf.d/99-overrides.ini'
             - './phpdocker/php-fpm/php-ini-overrides.ini:/etc/php/8.3/cli/conf.d/99-overrides.ini'
+
+    queue-worker:
+        build: phpdocker/php-fpm
+        restart: unless-stopped
+        working_dir: /app
+        command: php artisan queue:work redis --queue=mail,default --sleep=3 --tries=3
+        volumes:
+            - '.:/app'
+            - './phpdocker/php-fpm/php-ini-overrides.ini:/etc/php/8.3/cli/conf.d/99-overrides.ini'
+
+volumes:
+    mariadb_data:
